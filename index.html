@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Emergency Patient Management — Priority Linked List</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1220;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --crit: #ef4444;
+      --mod: #f59e0b;
+      --low: #22c55e;
+      --ok: #34d399;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    .wrap { max-width: 1240px; margin: 0 auto; padding: 20px; }
+    header {
+      display: flex; flex-wrap: wrap; gap: 12px;
+      justify-content: space-between; align-items: center;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    h1 { margin: 0; font-size: 1.35rem; letter-spacing: -0.01em; }
+    .subtitle { margin: 4px 0 0; font-size: 0.85rem; color: var(--muted); }
+    .header-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    button {
+      font: inherit; font-size: 0.86rem; font-weight: 600;
+      border-radius: 8px; border: 1px solid var(--border);
+      background: #263449; color: var(--text);
+      padding: 8px 13px; cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    button:hover { background: #334155; border-color: #475569; }
+    .btn-primary { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    .btn-primary:hover { background: #0369a1; }
+    .btn-danger { background: #7f1d1d; border-color: #ef4444; color: #fee2e2; }
+    .btn-danger:hover { background: #991b1b; }
+
+    .stats {
+      display: grid; gap: 12px;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      margin-bottom: 18px;
+    }
+    .stat {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px 14px;
+    }
+    .stat-label { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .stat-val { font-family: var(--mono); font-size: 1.25rem; font-weight: 700; margin-top: 4px; }
+    .stat-sub { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+    .ok-text { color: var(--ok); }
+    .warn-text { color: #fbbf24; }
+
+    .grid {
+      display: grid; gap: 16px;
+      grid-template-columns: 340px 1fr;
+      align-items: start;
+    }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; padding: 16px;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 0.98rem; display: flex; justify-content: space-between; align-items: center; }
+
+    .op-tabs {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px;
+      margin-bottom: 14px;
+    }
+    .op-btn { text-align: left; font-size: 0.8rem; padding: 7px 10px; background: var(--panel-2); }
+    .op-btn.active { background: #0c4a6e; border-color: var(--accent); color: #e0f2fe; }
+    .op-panel { display: none; }
+    .op-panel.active { display: block; }
+
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin: 10px 0 4px; }
+    input[type="number"], input[type="text"], select {
+      width: 100%; padding: 8px 10px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--panel-2);
+      color: var(--text); font: inherit; font-size: 0.88rem;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--accent); }
+    .check-row {
+      display: flex; align-items: center; gap: 8px;
+      margin-top: 10px; font-size: 0.8rem; color: var(--muted);
+    }
+    .check-row input { width: auto; }
+    .submit-btn { width: 100%; margin-top: 12px; }
+    .hint { font-size: 0.76rem; color: var(--muted); margin: 8px 0 0; }
+
+    .chain-scroll {
+      overflow-x: auto; padding: 10px 2px 14px;
+      min-height: 158px; display: flex; align-items: center; gap: 8px;
+    }
+    .head-tag, .null-tag {
+      font-family: var(--mono); font-size: 0.78rem; font-weight: 700;
+      padding: 6px 10px; border-radius: 8px; flex-shrink: 0;
+    }
+    .head-tag { background: #0c4a6e; border: 1px solid var(--accent); color: #bae6fd; }
+    .null-tag { background: var(--panel-2); border: 1px dashed #64748b; color: #94a3b8; }
+    .arrow { color: var(--accent); font-family: var(--mono); font-weight: 700; flex-shrink: 0; }
+
+    .node {
+      min-width: 178px; flex-shrink: 0; cursor: pointer;
+      background: var(--panel-2); border: 1.5px solid var(--border);
+      border-radius: 10px; padding: 10px;
+      transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+    }
+    .node:hover { transform: translateY(-2px); border-color: #64748b; }
+    .node.hl-new { border-color: var(--ok); box-shadow: 0 0 0 3px rgba(52,211,153,0.22); }
+    .node.hl-search { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(56,189,248,0.25); }
+    .node.hl-update { border-color: var(--mod); box-shadow: 0 0 0 3px rgba(245,158,11,0.25); }
+
+    .node-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; }
+    .addr { font-family: var(--mono); font-size: 0.72rem; color: #7dd3fc; }
+    .badge {
+      font-size: 0.68rem; font-weight: 700; padding: 2px 6px;
+      border-radius: 999px; letter-spacing: 0.03em;
+    }
+    .p-critical { background: rgba(239,68,68,0.2); color: #fca5a5; border: 1px solid rgba(239,68,68,0.5); }
+    .p-moderate { background: rgba(245,158,11,0.2); color: #fcd34d; border: 1px solid rgba(245,158,11,0.5); }
+    .p-low { background: rgba(34,197,94,0.2); color: #86efac; border: 1px solid rgba(34,197,94,0.5); }
+
+    .node-name { font-weight: 700; font-size: 0.94rem; word-break: break-word; }
+    .node-meta { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
+    .node-next {
+      font-family: var(--mono); font-size: 0.72rem; color: #cbd5e1;
+      margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--border);
+    }
+
+    .right-stack { display: grid; gap: 16px; }
+    .sub-tabs { display: flex; gap: 8px; margin-bottom: 10px; }
+    .console {
+      margin: 0; background: #050a14; border: 1px solid var(--border);
+      border-radius: 8px; padding: 12px;
+      font-family: var(--mono); font-size: 0.8rem; color: #a7f3d0;
+      height: 220px; overflow-y: auto; white-space: pre-wrap;
+    }
+    .table-wrap { overflow-x: auto; display: none; }
+    .table-wrap.active { display: block; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    th { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+    td.mono { font-family: var(--mono); font-size: 0.78rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Emergency Patient Management System</h1>
+        <p class="subtitle">Priority-Sorted Singly Linked List &amp; Dynamic Memory Simulator (ADS · 25CS21001 · GCET)</p>
+      </div>
+      <div class="header-actions">
+        <button id="btn-load-demo" type="button">Load Report Demo</button>
+        <button id="btn-free-all" class="btn-danger" type="button">7. Free All (Exit)</button>
+      </div>
+    </header>
+
+    <section class="stats" aria-label="Heap memory statistics">
+      <div class="stat">
+        <div class="stat-label">Active Patients (Nodes)</div>
+        <div class="stat-val" id="stat-nodes">0</div>
+        <div class="stat-sub">Ordered CRITICAL → LOW</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Simulated Heap Allocated</div>
+        <div class="stat-val" id="stat-bytes">0 B</div>
+        <div class="stat-sub">64-bit sizeof(Patient) = 72 B</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">malloc() / free() Calls</div>
+        <div class="stat-val" id="stat-ops">0 / 0</div>
+        <div class="stat-sub">Array shifts avoided: <span id="stat-shifts">0</span></div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Unreleased Blocks</div>
+        <div class="stat-val" id="stat-leaks">0</div>
+        <div class="stat-sub" id="stat-leak-note">Run option 7 to free all</div>
+      </div>
+    </section>
+
+    <main class="grid">
+      <section class="card">
+        <h2>Menu Operations (1–6)</h2>
+        <div class="op-tabs">
+          <button type="button" class="op-btn active" data-target="panel-reg">1. Register</button>
+          <button type="button" class="op-btn" data-target="panel-search">2. Search ID</button>
+          <button type="button" class="op-btn" data-target="panel-all">3. Display All</button>
+          <button type="button" class="op-btn" data-target="panel-prio">4. Priority List</button>
+          <button type="button" class="op-btn" data-target="panel-upd">5. Update</button>
+          <button type="button" class="op-btn" data-target="panel-dis">6. Discharge</button>
+        </div>
+
+        <form id="panel-reg" class="op-panel active">
+          <label for="reg-id">Patient ID (unique integer)</label>
+          <input id="reg-id" type="number" min="1" step="1" placeholder="e.g. 112" required />
+          <label for="reg-name">Patient Name (max 49 chars)</label>
+          <input id="reg-name" type="text" maxlength="49" placeholder="e.g. Meera" required />
+          <label for="reg-priority">Emergency Level</label>
+          <select id="reg-priority">
+            <option value="1">1 — CRITICAL (Immediate)</option>
+            <option value="2">2 — MODERATE (Serious)</option>
+            <option value="3" selected>3 — LOW (Minor)</option>
+          </select>
+          <label class="check-row">
+            <input id="reg-fail" type="checkbox" />
+            Simulate malloc() returning NULL
+          </label>
+          <button class="btn-primary submit-btn" type="submit">malloc() &amp; Insert Sorted</button>
+          <p class="hint">Same-priority patients stay in arrival order (&lt;= check).</p>
+        </form>
+
+        <form id="panel-search" class="op-panel">
+          <label for="search-id">Patient ID to Search</label>
+          <input id="search-id" type="number" min="1" step="1" placeholder="e.g. 108" required />
+          <button class="btn-primary submit-btn" type="submit">Traverse &amp; Search</button>
+          <p class="hint">Time complexity: O(1) best, O(n) worst.</p>
+        </form>
+
+        <div id="panel-all" class="op-panel">
+          <p class="hint" style="margin-top:0">Prints every patient node in priority order as a structured table (ID, Name, Emergency, Heap Address, Next Pointer).</p>
+          <button id="btn-display-all" class="btn-primary submit-btn" type="button">Display All Patients</button>
+        </div>
+
+        <div id="panel-prio" class="op-panel">
+          <p class="hint" style="margin-top:0">Prints the full emergency-wise priority queue report in the console panel, matching Section 6.4 Output 2.</p>
+          <button id="btn-priority-list" class="btn-primary submit-btn" type="button">Print Emergency Priority List</button>
+        </div>
+
+        <form id="panel-upd" class="op-panel">
+          <label for="upd-id">Patient ID to Update</label>
+          <input id="upd-id" type="number" min="1" step="1" placeholder="e.g. 102" required />
+          <label for="upd-name">New Name (leave blank to keep current)</label>
+          <input id="upd-name" type="text" maxlength="49" placeholder="e.g. Arjun" />
+          <label for="upd-priority">New Emergency Level</label>
+          <select id="upd-priority">
+            <option value="1">1 — CRITICAL</option>
+            <option value="2">2 — MODERATE</option>
+            <option value="3">3 — LOW</option>
+          </select>
+          <button class="btn-primary submit-btn" type="submit">Unlink, Edit &amp; Re-insert</button>
+          <p class="hint">Unlinks first so the list stays sorted if priority changes.</p>
+        </form>
+
+        <form id="panel-dis" class="op-panel">
+          <label for="dis-id">Patient ID to Discharge</label>
+          <input id="dis-id" type="number" min="1" step="1" placeholder="e.g. 108" required />
+          <button class="btn-danger submit-btn" type="submit">Unlink &amp; free(node)</button>
+          <p class="hint">Click any node card on the right to auto-fill its ID here.</p>
+        </form>
+      </section>
+
+      <div class="right-stack">
+        <section class="card">
+          <h2>
+            <span>Heap Linked List Visualizer</span>
+            <span class="hint" style="margin:0">Click any node to select</span>
+          </h2>
+          <div id="list-visual" class="chain-scroll" aria-live="polite"></div>
+        </section>
+
+        <section class="card">
+          <div class="sub-tabs">
+            <button type="button" id="tab-console" class="op-btn active">Console &amp; C Trace</button>
+            <button type="button" id="tab-table" class="op-btn">Table View (Option 3)</button>
+            <button type="button" id="btn-clear-log" style="margin-left:auto; font-size:0.76rem; padding:5px 10px;">Clear Log</button>
+          </div>
+          <pre id="console-out" class="console"></pre>
+          <div id="table-wrap" class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Name</th>
+                  <th>Emergency</th>
+                  <th>Priority</th>
+                  <th>Heap Addr</th>
+                  <th>next →</th>
+                </tr>
+              </thead>
+              <tbody id="table-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const PRIORITY_META = {
+      1: { label: "CRITICAL", cls: "p-critical" },
+      2: { label: "MODERATE", cls: "p-moderate" },
+      3: { label: "LOW", cls: "p-low" }
+    };
+    const NODE_BYTES = 72; // 64-bit struct Patient size including alignment padding
+
+    let head = null;
+    let nextAddr = 0x1000;
+    let mallocCount = 0;
+    let freeCount = 0;
+    let activeNodes = 0;
+    let arrayShiftsSaved = 0;
+    let highlightId = null;
+    let highlightMode = "";
+
+    const consoleEl = document.getElementById("console-out");
+    const listVisualEl = document.getElementById("list-visual");
+    const tableWrapEl = document.getElementById("table-wrap");
+    const tableBodyEl = document.getElementById("table-body");
+
+    function escapeHtml(text) {
+      return String(text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function fmtAddr(num) {
+      return "0x" + num.toString(16).toUpperCase();
+    }
+
+    function log(line) {
+      consoleEl.textContent += (consoleEl.textContent ? "\n" : "") + line;
+      consoleEl.scrollTop = consoleEl.scrollHeight;
+    }
+
+    function showConsoleTab(which) {
+      const showTable = which === "table";
+      document.getElementById("tab-console").classList.toggle("active", !showTable);
+      document.getElementById("tab-table").classList.toggle("active", showTable);
+      consoleEl.style.display = showTable ? "none" : "block";
+      tableWrapEl.classList.toggle("active", showTable);
+    }
+
+    function findById(id) {
+      for (let p = head; p !== null; p = p.next) {
+        if (p.id === id) return p;
+      }
+      return null;
+    }
+
+    function unlinkNode(id) {
+      let cur = head;
+      let prev = null;
+      while (cur !== null && cur.id !== id) {
+        prev = cur;
+        cur = cur.next;
+      }
+      if (cur === null) return null;
+      if (prev === null) head = cur.next;
+      else prev.next = cur.next;
+      cur.next = null;
+      return cur;
+    }
+
+    function insertSorted(node, lenBefore) {
+      if (head === null || node.priority < head.priority) {
+        node.next = head;
+        head = node;
+        const saved = Math.max(0, lenBefore);
+        arrayShiftsSaved += saved;
+        return { after: "HEAD", saved };
+      }
+      let cur = head;
+      let pos = 1;
+      while (cur.next !== null && cur.next.priority <= node.priority) {
+        cur = cur.next;
+        pos++;
+      }
+      node.next = cur.next;
+      cur.next = node;
+      const saved = Math.max(0, lenBefore - pos);
+      arrayShiftsSaved += saved;
+      return { after: cur.addr, saved };
+    }
+
+    function selectPatient(node) {
+      document.getElementById("search-id").value = node.id;
+      document.getElementById("upd-id").value = node.id;
+      document.getElementById("upd-name").value = node.name;
+      document.getElementById("upd-priority").value = String(node.priority);
+      document.getElementById("dis-id").value = node.id;
+      highlightId = node.id;
+      highlightMode = "search";
+      render();
+    }
+
+    function render() {
+      document.getElementById("stat-nodes").textContent = String(activeNodes);
+      document.getElementById("stat-bytes").textContent = `${activeNodes * NODE_BYTES} B`;
+      document.getElementById("stat-ops").textContent = `${mallocCount} / ${freeCount}`;
+      document.getElementById("stat-shifts").textContent = String(arrayShiftsSaved);
+
+      const leaks = mallocCount - freeCount;
+      const leakEl = document.getElementById("stat-leaks");
+      const leakNoteEl = document.getElementById("stat-leak-note");
+      leakEl.textContent = String(leaks);
+      if (leaks === 0) {
+        leakEl.className = "stat-val ok-text";
+        leakNoteEl.textContent = "Clean — no memory leaks";
+      } else {
+        leakEl.className = "stat-val warn-text";
+        leakNoteEl.textContent = "Allocated; run option 7 to free all";
+      }
+
+      // Render linked list chain
+      listVisualEl.innerHTML = "";
+      const headTag = document.createElement("div");
+      headTag.className = "head-tag";
+      headTag.textContent = `head → ${head ? head.addr : "NULL"}`;
+      listVisualEl.appendChild(headTag);
+
+      tableBodyEl.innerHTML = "";
+      let count = 0;
+
+      for (let p = head; p !== null; p = p.next) {
+        count++;
+        const arrow = document.createElement("span");
+        arrow.className = "arrow";
+        arrow.textContent = "→";
+        listVisualEl.appendChild(arrow);
+
+        const meta = PRIORITY_META[p.priority];
+        const card = document.createElement("div");
+        card.className = "node" + (highlightId === p.id ? ` hl-${highlightMode}` : "");
+        card.title = `Click to load ID ${p.id} into forms`;
+        card.innerHTML = `
+          <div class="node-top">
+            <span class="addr">${p.addr}</span>
+            <span class="badge ${meta.cls}">${meta.label}</span>
+          </div>
+          <div class="node-name">${escapeHtml(p.name)}</div>
+          <div class="node-meta">id: ${p.id} | prio: ${p.priority}</div>
+          <div class="node-next">next: ${p.next ? p.next.addr : "NULL"}</div>
+        `;
+        card.addEventListener("click", () => selectPatient(p));
+        listVisualEl.appendChild(card);
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="mono">${p.id}</td>
+          <td>${escapeHtml(p.name)}</td>
+          <td><span class="badge ${meta.cls}">${meta.label}</span></td>
+          <td class="mono">${p.priority}</td>
+          <td class="mono">${p.addr}</td>
+          <td class="mono">${p.next ? p.next.addr : "NULL"}</td>
+        `;
+        tableBodyEl.appendChild(tr);
+      }
+
+      if (count === 0) {
+        const emptyArrow = document.createElement("span");
+        emptyArrow.className = "arrow";
+        emptyArrow.textContent = "→";
+        listVisualEl.appendChild(emptyArrow);
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td colspan="6" style="color:var(--muted); text-align:center;">No patients registered.</td>`;
+        tableBodyEl.appendChild(tr);
+      } else {
+        const endArrow = document.createElement("span");
+        endArrow.className = "arrow";
+        endArrow.textContent = "→";
+        listVisualEl.appendChild(endArrow);
+      }
+
+      const nullTag = document.createElement("div");
+      nullTag.className = "null-tag";
+      nullTag.textContent = "NULL";
+      listVisualEl.appendChild(nullTag);
+    }
+
+    function registerPatient(id, name, priority, simulateFail = false) {
+      if (!Number.isInteger(id) || id <= 0) {
+        log("Invalid Patient ID. Enter a positive integer.");
+        return;
+      }
+      const cleanName = name.trim().slice(0, 49);
+      if (!cleanName) {
+        log("Patient name cannot be empty.");
+        return;
+      }
+      if (![1, 2, 3].includes(priority)) {
+        log("Invalid. Enter 1, 2 or 3.");
+        return;
+      }
+      if (findById(id)) {
+        log(`A patient with ID ${id} already exists.`);
+        return;
+      }
+      if (simulateFail) {
+        log("Memory allocation failed! (malloc returned NULL)");
+        return;
+      }
+
+      const addr = fmtAddr(nextAddr);
+      nextAddr += NODE_BYTES;
+      mallocCount++;
+      const lenBefore = activeNodes;
+      activeNodes++;
+
+      const node = { id, name: cleanName, priority, addr, next: null };
+      const { after, saved } = insertSorted(node, lenBefore);
+
+      highlightId = id;
+      highlightMode = "new";
+      log(`Patient registered successfully. [${id} ${cleanName}, ${PRIORITY_META[priority].label}]`);
+      log(`  [heap] malloc(${NODE_BYTES}) -> ${addr} | linked after ${after} (array shifts avoided: ${saved})`);
+      render();
+    }
+
+    function loadReportDemo() {
+      head = null;
+      nextAddr = 0x1000;
+      mallocCount = 0;
+      freeCount = 0;
+      activeNodes = 0;
+      arrayShiftsSaved = 0;
+      highlightId = null;
+      consoleEl.textContent = "";
+      log("Loading Section 6.4 sample patients from report...");
+      registerPatient(102, "Arjun", 3);
+      registerPatient(108, "Priya", 2);
+      registerPatient(105, "Rahul", 1);
+      log("Demo ready. Sorted order is now: 105 Rahul -> 108 Priya -> 102 Arjun -> NULL.");
+      showConsoleTab("console");
+    }
+
+    // Tab switching for Menu Operations
+    document.querySelectorAll(".op-tabs .op-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".op-tabs .op-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".op-panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.target).classList.add("active");
+      });
+    });
+
+    document.getElementById("tab-console").addEventListener("click", () => showConsoleTab("console"));
+    document.getElementById("tab-table").addEventListener("click", () => showConsoleTab("table"));
+    document.getElementById("btn-clear-log").addEventListener("click", () => { consoleEl.textContent = ""; });
+    document.getElementById("btn-load-demo").addEventListener("click", loadReportDemo);
+
+    // 1. Register
+    document.getElementById("panel-reg").addEventListener("submit", e => {
+      e.preventDefault();
+      const id = parseInt(document.getElementById("reg-id").value, 10);
+      const name = document.getElementById("reg-name").value;
+      const priority = parseInt(document.getElementById("reg-priority").value, 10);
+      const fail = document.getElementById("reg-fail").checked;
+      showConsoleTab("console");
+      registerPatient(id, name, priority, fail);
+    });
+
+    // 2. Search
+    document.getElementById("panel-search").addEventListener("submit", e => {
+      e.preventDefault();
+      const id = parseInt(document.getElementById("search-id").value, 10);
+      showConsoleTab("console");
+      const p = findById(id);
+      if (!p) {
+        highlightId = null;
+        log(`Patient ID ${id}: Patient not found.`);
+      } else {
+        highlightId = p.id;
+        highlightMode = "search";
+        log(`\nPatient ID: ${p.id}\nName: ${p.name}\nEmergency: ${PRIORITY_META[p.priority].label}\nPriority: ${p.priority}\nHeap Address: ${p.addr}`);
+      }
+      render();
+    });
+
+    // 3. Display All
+    document.getElementById("btn-display-all").addEventListener("click", () => {
+      showConsoleTab("table");
+      if (!head) {
+        log("No patients registered.");
+        return;
+      }
+      log("\nID       Name                 Emergency");
+      log("-----------------------------------------");
+      for (let p = head; p !== null; p = p.next) {
+        const line = `${String(p.id).padEnd(8)} ${p.name.padEnd(20)} ${PRIORITY_META[p.priority].label}`;
+        log(line);
+      }
+    });
+
+    // 4. Priority List
+    document.getElementById("btn-priority-list").addEventListener("click", () => {
+      showConsoleTab("console");
+      if (!head) {
+        log("No patients registered.");
+        return;
+      }
+      log("\n===== EMERGENCY PRIORITY LIST =====");
+      for (let p = head; p !== null; p = p.next) {
+        log(`\nPatient ID: ${p.id}\nName: ${p.name}\nEmergency: ${PRIORITY_META[p.priority].label}\nPriority: ${p.priority}`);
+      }
+    });
+
+    // 5. Update
+    document.getElementById("panel-upd").addEventListener("submit", e => {
+      e.preventDefault();
+      const id = parseInt(document.getElementById("upd-id").value, 10);
+      const newNameRaw = document.getElementById("upd-name").value.trim().slice(0, 49);
+      const newPriority = parseInt(document.getElementById("upd-priority").value, 10);
+      showConsoleTab("console");
+
+      const node = unlinkNode(id);
+      if (!node) {
+        log(`Patient ID ${id}: Patient not found.`);
+        return;
+      }
+      node.name = newNameRaw || node.name;
+      node.priority = newPriority;
+      const { after, saved } = insertSorted(node, activeNodes - 1);
+
+      highlightId = node.id;
+      highlightMode = "update";
+      log(`Patient updated successfully. [${node.id} ${node.name} -> ${PRIORITY_META[node.priority].label}]`);
+      log(`  [heap] unlinked & re-inserted ${node.addr} after ${after} (array shifts avoided: ${saved})`);
+      render();
+    });
+
+    // 6. Discharge
+    document.getElementById("panel-dis").addEventListener("submit", e => {
+      e.preventDefault();
+      const id = parseInt(document.getElementById("dis-id").value, 10);
+      showConsoleTab("console");
+      const node = unlinkNode(id);
+      if (!node) {
+        log(`Patient ID ${id}: Patient not found.`);
+        return;
+      }
+      freeCount++;
+      activeNodes--;
+      if (highlightId === id) highlightId = null;
+      log(`Patient ${node.name} discharged.`);
+      log(`  [heap] free(${node.addr}) -> released ${NODE_BYTES} B`);
+      render();
+    });
+
+    // 7. Exit / Free All
+    document.getElementById("btn-free-all").addEventListener("click", () => {
+      showConsoleTab("console");
+      let freedNow = 0;
+      while (head !== null) {
+        const t = head;
+        head = head.next;
+        t.next = null;
+        freeCount++;
+        activeNodes--;
+        freedNow++;
+      }
+      highlightId = null;
+      log(`All memory freed. Goodbye! (${freedNow} remaining node(s) released)`);
+      render();
+    });
+
+    // Start with report sample data
+    loadReportDemo();
+  </script>
+</body>
+</html>
