@@ -3,7 +3,10 @@
 Interactive web prototype and C implementation for **Dynamic Memory Allocation in C & Priority-Based Linked List Implementation for Emergency Patient Management** (Advanced Data Structures — `25CS21001`, II Year I Semester, B.Tech CSE Cyber Security, 2026–2027).
 
 **Live Prototype:** https://nityapeddagouni-ship-it.github.io/emergency-patient-management/
-
+Team & Guidance
+P.NITYA (25R11A6247)
+R.OLIVE (25R11A62651)
+Under the Guidance of: Ms. D Subhashini, Sr. Assistant Professor, Cyber Security
 ## Features
 - Priority-sorted singly linked list (`1 = CRITICAL`, `2 = MODERATE`, `3 = LOW`) with stable FIFO ordering within equal priority levels
 - All 7 operations: Register (`malloc()`), Search by ID, Display All, Emergency-Wise Priority List, Update (unlink & re-insert), Discharge (`free()`), and Exit (`freeAll()`)
